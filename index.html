@@ -1,0 +1,1121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>River Adventure Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: manipulation;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #102820;
+      color: #ffffff;
+    }
+
+    button {
+      min-height: 64px;
+      border: 0;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.12s ease, filter 0.12s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+      filter: brightness(0.95);
+    }
+
+    button:focus-visible {
+      outline: 4px solid #ffe45c;
+      outline-offset: 4px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+      transform: none;
+      filter: grayscale(0.15);
+    }
+
+    .screen {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      min-height: 100svh;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    .selection-screen {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        linear-gradient(rgba(9, 47, 53, 0.58), rgba(20, 70, 56, 0.66)),
+        url("river.png") center / cover no-repeat;
+    }
+
+    .selection-panel {
+      width: min(1120px, 100%);
+      max-height: calc(100svh - 48px);
+      padding: 24px;
+      border: 3px solid rgba(255, 255, 255, 0.8);
+      border-radius: 8px;
+      background: rgba(8, 42, 48, 0.9);
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.38);
+      overflow: auto;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      text-align: center;
+      font-size: clamp(2rem, 4.2vw, 4rem);
+      line-height: 1.05;
+      letter-spacing: 0;
+    }
+
+    .selection-note {
+      margin-bottom: 18px;
+      text-align: center;
+      color: #f7f4db;
+      font-size: clamp(1.1rem, 2vw, 1.55rem);
+      font-weight: 700;
+    }
+
+    .student-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .student-field {
+      display: grid;
+      gap: 7px;
+    }
+
+    .student-field label {
+      color: #ffffff;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      font-weight: 900;
+    }
+
+    .student-field input {
+      width: 100%;
+      min-height: 62px;
+      padding: 12px 14px;
+      border: 3px solid #ffffff;
+      border-radius: 8px;
+      background: #ffffff;
+      color: #102820;
+      font: inherit;
+      font-size: clamp(1.15rem, 2.2vw, 1.55rem);
+      font-weight: 800;
+    }
+
+    .form-message {
+      min-height: 28px;
+      margin: -6px 0 14px;
+      color: #ffe45c;
+      text-align: center;
+      font-size: clamp(1rem, 1.8vw, 1.25rem);
+      font-weight: 900;
+    }
+
+    .river-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .river-button {
+      padding: 16px 14px;
+      background: #f7d44c;
+      color: #153423;
+      border-bottom: 6px solid #bd8f16;
+      font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+      line-height: 1.12;
+    }
+
+    .game-screen {
+      position: relative;
+      flex-direction: column;
+      background:
+        linear-gradient(rgba(0, 22, 29, 0.08), rgba(0, 22, 29, 0.14)),
+        url("river.png") center / cover no-repeat;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr 0.8fr;
+      gap: 12px;
+      width: min(1180px, calc(100% - 32px));
+      margin: 16px auto 0;
+      z-index: 3;
+    }
+
+    .hud-box {
+      min-height: 74px;
+      padding: 12px 16px;
+      border: 3px solid rgba(255, 255, 255, 0.86);
+      border-radius: 8px;
+      background: rgba(0, 37, 48, 0.86);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+
+    .hud-label {
+      display: block;
+      margin-bottom: 3px;
+      color: #b9f7ff;
+      font-size: clamp(0.82rem, 1.4vw, 1rem);
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .hud-value {
+      display: block;
+      color: #ffffff;
+      font-size: clamp(1.2rem, 2.2vw, 1.75rem);
+      font-weight: 900;
+      line-height: 1.08;
+    }
+
+    .river-stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      min-height: 240px;
+      overflow: hidden;
+    }
+
+    .finish-line {
+      position: absolute;
+      top: 22%;
+      right: clamp(32px, 6vw, 86px);
+      width: 14px;
+      height: 56%;
+      border-radius: 7px;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          #ffffff 0 18px,
+          #111111 18px 36px
+        );
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.9), 0 8px 24px rgba(0, 0, 0, 0.35);
+      z-index: 1;
+    }
+
+    .boat {
+      position: absolute;
+      left: 4%;
+      top: 58%;
+      width: clamp(120px, 19vw, 230px);
+      height: clamp(76px, 12vw, 140px);
+      transform: translateX(0);
+      transition: transform 900ms cubic-bezier(0.22, 0.8, 0.18, 1);
+      z-index: 2;
+    }
+
+    .boat-body {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 8%;
+      height: 36%;
+      border-radius: 0 0 46% 46%;
+      background: #a4452f;
+      border-bottom: 8px solid #61271d;
+    }
+
+    .boat-body::before,
+    .boat-body::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      width: 32%;
+      height: 100%;
+      background: #a4452f;
+    }
+
+    .boat-body::before {
+      left: -8%;
+      transform: skewX(-28deg);
+      border-radius: 0 0 0 42%;
+    }
+
+    .boat-body::after {
+      right: -8%;
+      transform: skewX(28deg);
+      border-radius: 0 0 42% 0;
+    }
+
+    .boat-cabin {
+      position: absolute;
+      left: 38%;
+      bottom: 42%;
+      width: 28%;
+      height: 26%;
+      border-radius: 7px 7px 2px 2px;
+      background: #fff1a8;
+      border: 4px solid #294d59;
+    }
+
+    .boat-mast {
+      position: absolute;
+      left: 49%;
+      bottom: 54%;
+      width: 6px;
+      height: 42%;
+      border-radius: 3px;
+      background: #3b2d24;
+    }
+
+    .boat-flag {
+      position: absolute;
+      left: 52%;
+      bottom: 78%;
+      width: 30%;
+      height: 23%;
+      clip-path: polygon(0 0, 100% 50%, 0 100%);
+      background: #f7d44c;
+    }
+
+    .reading-panel {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto 18px;
+      padding: 18px;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      border-radius: 8px;
+      background: rgba(250, 248, 231, 0.95);
+      color: #102820;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.36);
+      z-index: 3;
+    }
+
+    .sentence {
+      min-height: 92px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      padding: 12px;
+      border: 3px solid #14424f;
+      border-radius: 8px;
+      background: #ffffff;
+      text-align: center;
+      font-size: clamp(1.55rem, 3.2vw, 2.75rem);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .recording-area {
+      margin-bottom: 16px;
+      padding: 14px;
+      border: 3px solid #126d7a;
+      border-radius: 8px;
+      background: #e8fbff;
+    }
+
+    .recording-status {
+      min-height: 34px;
+      margin-bottom: 12px;
+      text-align: center;
+      color: #102820;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .recording-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .recording-area.ready .recording-controls {
+      display: none;
+    }
+
+    .record-button {
+      padding: 14px;
+      background: #b32035;
+      border-bottom: 7px solid #6e1220;
+      color: #ffffff;
+      font-size: clamp(1.1rem, 2.35vw, 1.65rem);
+    }
+
+    .stop-button {
+      padding: 14px;
+      background: #3b3f46;
+      border-bottom: 7px solid #1c1f24;
+      color: #ffffff;
+      font-size: clamp(1.1rem, 2.35vw, 1.65rem);
+    }
+
+    .playback {
+      display: block;
+      width: 100%;
+      height: 48px;
+      margin: 0 0 12px;
+    }
+
+    .current-download {
+      display: block;
+      min-height: 58px;
+      margin-bottom: 12px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #f7d44c;
+      color: #153423;
+      font-size: clamp(1.1rem, 2.35vw, 1.65rem);
+      font-weight: 900;
+      line-height: 1.15;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .controls.single {
+      grid-template-columns: 1fr;
+    }
+
+    .action-button {
+      padding: 16px;
+      font-size: clamp(1.2rem, 2.6vw, 2rem);
+      color: #ffffff;
+    }
+
+    .start-button {
+      background: #126d7a;
+      border-bottom: 7px solid #0b3e48;
+    }
+
+    .correct-button {
+      background: #22843d;
+      border-bottom: 7px solid #155528;
+    }
+
+    .retry-button {
+      background: #c65a25;
+      border-bottom: 7px solid #833510;
+    }
+
+    .end-screen {
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background:
+        linear-gradient(rgba(8, 58, 54, 0.54), rgba(11, 72, 66, 0.68)),
+        url("river.png") center / cover no-repeat;
+    }
+
+    .end-panel {
+      width: min(760px, 100%);
+      max-height: calc(100svh - 48px);
+      padding: 30px;
+      border: 3px solid rgba(255, 255, 255, 0.88);
+      border-radius: 8px;
+      background: rgba(5, 43, 48, 0.92);
+      text-align: center;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, 0.4);
+      overflow: auto;
+    }
+
+    .end-title {
+      margin-bottom: 14px;
+      font-size: clamp(2.7rem, 7vw, 5.4rem);
+      line-height: 1;
+    }
+
+    .final-score {
+      margin-bottom: 24px;
+      color: #f7d44c;
+      font-size: clamp(1.5rem, 3.4vw, 2.5rem);
+      font-weight: 900;
+    }
+
+    .recordings-list {
+      display: grid;
+      gap: 10px;
+      margin: 0 0 22px;
+      text-align: left;
+    }
+
+    .recording-download {
+      display: block;
+      padding: 14px;
+      border-radius: 8px;
+      background: #f7d44c;
+      color: #153423;
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 900;
+      line-height: 1.18;
+      text-align: center;
+      text-decoration: none;
+    }
+
+    .recordings-note {
+      margin: -10px 0 18px;
+      color: #ffffff;
+      font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .end-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .play-again-button,
+    .selection-button {
+      padding: 16px;
+      font-size: clamp(1.15rem, 2.6vw, 1.8rem);
+      color: #ffffff;
+    }
+
+    .play-again-button {
+      background: #22843d;
+      border-bottom: 7px solid #155528;
+    }
+
+    .selection-button {
+      background: #126d7a;
+      border-bottom: 7px solid #0b3e48;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 820px) {
+      .selection-screen,
+      .end-screen {
+        padding: 14px;
+      }
+
+      .selection-panel,
+      .end-panel {
+        max-height: calc(100svh - 28px);
+        padding: 18px;
+      }
+
+      .river-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .hud {
+        grid-template-columns: 1fr 1fr;
+        width: min(100% - 20px, 1180px);
+        margin-top: 10px;
+        gap: 10px;
+      }
+
+      .hud-box:first-child {
+        grid-column: 1 / -1;
+      }
+
+      .hud-box {
+        min-height: 62px;
+        padding: 9px 12px;
+      }
+
+      .river-stage {
+        min-height: 210px;
+      }
+
+      .boat {
+        top: 55%;
+      }
+
+      .reading-panel {
+        width: min(100% - 20px, 1180px);
+        margin-bottom: 10px;
+        padding: 12px;
+      }
+
+      .sentence {
+        min-height: 84px;
+        margin-bottom: 12px;
+      }
+
+      .controls,
+      .recording-controls,
+      .end-buttons {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .river-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .student-form {
+        grid-template-columns: 1fr;
+      }
+
+      .river-button,
+      .action-button,
+      .play-again-button,
+      .selection-button {
+        min-height: 58px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="selectionScreen" class="screen selection-screen active" aria-labelledby="selectionTitle">
+      <div class="selection-panel">
+        <h1 id="selectionTitle">River Adventure Game</h1>
+        <p class="selection-note">Choose your assigned river.</p>
+        <div class="student-form">
+          <div class="student-field">
+            <label for="classInput">Class</label>
+            <input id="classInput" type="text" autocomplete="off" inputmode="text" placeholder="Example: 5A">
+          </div>
+          <div class="student-field">
+            <label for="nameInput">Name</label>
+            <input id="nameInput" type="text" autocomplete="name" placeholder="Student name">
+          </div>
+        </div>
+        <p id="formMessage" class="form-message" aria-live="polite"></p>
+        <div id="riverGrid" class="river-grid" aria-label="River choices"></div>
+      </div>
+    </section>
+
+    <section id="gameScreen" class="screen game-screen" aria-label="Reading game">
+      <div class="hud" aria-live="polite">
+        <div class="hud-box">
+          <span class="hud-label">River</span>
+          <span id="riverName" class="hud-value">Amazon River</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Progress</span>
+          <span id="progressText" class="hud-value">1/2</span>
+        </div>
+        <div class="hud-box">
+          <span class="hud-label">Score</span>
+          <span id="scoreText" class="hud-value">0</span>
+        </div>
+      </div>
+
+      <div class="river-stage" aria-hidden="true">
+        <div class="finish-line"></div>
+        <div id="boat" class="boat">
+          <div class="boat-mast"></div>
+          <div class="boat-flag"></div>
+          <div class="boat-cabin"></div>
+          <div class="boat-body"></div>
+        </div>
+      </div>
+
+      <div class="reading-panel">
+        <div id="sentenceText" class="sentence"></div>
+        <div id="recordingArea" class="recording-area hidden">
+          <p id="recordingStatus" class="recording-status">Tap Start Recording and read the sentence.</p>
+          <audio id="playbackAudio" class="playback hidden" controls></audio>
+          <a id="currentDownloadLink" class="current-download hidden" href="#" download>Download Recording</a>
+          <div class="recording-controls">
+            <button id="startRecordButton" class="record-button" type="button">Start Recording</button>
+            <button id="stopRecordButton" class="stop-button" type="button" disabled>Stop Recording</button>
+          </div>
+        </div>
+        <div id="startControls" class="controls single">
+          <button id="startReadingButton" class="action-button start-button" type="button">Start Reading</button>
+        </div>
+        <div id="readingControls" class="controls hidden">
+          <button id="correctButton" class="action-button correct-button" type="button" disabled>Submit Recording</button>
+          <button id="retryButton" class="action-button retry-button" type="button" disabled>Record Again</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="endScreen" class="screen end-screen" aria-labelledby="endTitle">
+      <div class="end-panel">
+        <h1 id="endTitle" class="end-title">Well done!</h1>
+        <p id="finalScore" class="final-score">Final score: 2/2</p>
+        <div id="recordingsList" class="recordings-list" aria-label="Student recordings"></div>
+        <p class="recordings-note">Download the recordings before closing the game or playing again.</p>
+        <div class="end-buttons">
+          <button id="playAgainButton" class="play-again-button" type="button">Play Again</button>
+          <button id="backButton" class="selection-button" type="button">Back to River Selection</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const rivers = [
+      {
+        name: "Amazon River",
+        sentences: [
+          "This is Amazon River. It flows through South America.",
+          "It’s about 6,400 km long."
+        ]
+      },
+      {
+        name: "Nile River",
+        sentences: [
+          "This is Nile River. It flows through Northeastern Africa.",
+          "It’s about 6,650 km long."
+        ]
+      },
+      {
+        name: "Mississippi River",
+        sentences: [
+          "This is Mississippi River. It flows through the United States.",
+          "It’s about 3,780 km long."
+        ]
+      },
+      {
+        name: "Danube River",
+        sentences: [
+          "This is Danube River. It flows through Central and Eastern Europe.",
+          "It’s about 2,860 km long."
+        ]
+      },
+      {
+        name: "Ganges River",
+        sentences: [
+          "This is Ganges River. It flows through India and Bangladesh.",
+          "It’s about 2,525 km long."
+        ]
+      },
+      {
+        name: "Tamsui River",
+        sentences: [
+          "This is Tamsui River. It flows through New Taipei City, Taipei, Hsinchu County and Taoyuan."
+        ]
+      },
+      {
+        name: "Gaoping River",
+        sentences: [
+          "This is Gaoping River. It flows through Pingtung County and Kaohsiung City."
+        ]
+      },
+      {
+        name: "Dajia River",
+        sentences: [
+          "This is Dajia River. It flows through Taichung City."
+        ]
+      },
+      {
+        name: "Touqian River",
+        sentences: [
+          "It flows through Hsinchu County."
+        ]
+      },
+      {
+        name: "Bazhang River",
+        sentences: [
+          "It flows through Chiayi City, Chiayi County, and Tainan City."
+        ]
+      },
+      {
+        name: "Zengwen River",
+        sentences: [
+          "It flows through Tainan City and Chiayi County."
+        ]
+      }
+    ];
+
+    const selectionScreen = document.getElementById("selectionScreen");
+    const gameScreen = document.getElementById("gameScreen");
+    const endScreen = document.getElementById("endScreen");
+    const classInput = document.getElementById("classInput");
+    const nameInput = document.getElementById("nameInput");
+    const formMessage = document.getElementById("formMessage");
+    const riverGrid = document.getElementById("riverGrid");
+    const riverName = document.getElementById("riverName");
+    const progressText = document.getElementById("progressText");
+    const scoreText = document.getElementById("scoreText");
+    const sentenceText = document.getElementById("sentenceText");
+    const boat = document.getElementById("boat");
+    const recordingArea = document.getElementById("recordingArea");
+    const recordingStatus = document.getElementById("recordingStatus");
+    const startRecordButton = document.getElementById("startRecordButton");
+    const stopRecordButton = document.getElementById("stopRecordButton");
+    const playbackAudio = document.getElementById("playbackAudio");
+    const currentDownloadLink = document.getElementById("currentDownloadLink");
+    const startControls = document.getElementById("startControls");
+    const readingControls = document.getElementById("readingControls");
+    const startReadingButton = document.getElementById("startReadingButton");
+    const correctButton = document.getElementById("correctButton");
+    const retryButton = document.getElementById("retryButton");
+    const playAgainButton = document.getElementById("playAgainButton");
+    const backButton = document.getElementById("backButton");
+    const finalScore = document.getElementById("finalScore");
+    const recordingsList = document.getElementById("recordingsList");
+
+    let selectedRiver = null;
+    let studentClass = "";
+    let studentName = "";
+    let currentSentenceIndex = 0;
+    let score = 0;
+    let isMoving = false;
+    let mediaRecorder = null;
+    let microphoneStream = null;
+    let recordedChunks = [];
+    let recordingUrl = "";
+    let currentRecordingBlob = null;
+    let hasRecording = false;
+    let savedRecordings = [];
+
+    function showScreen(screen) {
+      selectionScreen.classList.remove("active");
+      gameScreen.classList.remove("active");
+      endScreen.classList.remove("active");
+      screen.classList.add("active");
+    }
+
+    function buildRiverButtons() {
+      rivers.forEach((river) => {
+        const button = document.createElement("button");
+        button.className = "river-button";
+        button.type = "button";
+        button.textContent = river.name;
+        button.addEventListener("click", () => startGame(river));
+        riverGrid.appendChild(button);
+      });
+    }
+
+    function readStudentInfo() {
+      studentClass = classInput.value.trim();
+      studentName = nameInput.value.trim();
+
+      if (!studentClass || !studentName) {
+        formMessage.textContent = "Please enter class and name first.";
+        if (!studentClass) {
+          classInput.focus();
+        } else {
+          nameInput.focus();
+        }
+        return false;
+      }
+
+      formMessage.textContent = "";
+      return true;
+    }
+
+    function startGame(river) {
+      if (!readStudentInfo()) {
+        return;
+      }
+
+      selectedRiver = river;
+      currentSentenceIndex = 0;
+      score = 0;
+      isMoving = false;
+      savedRecordings.forEach((recording) => URL.revokeObjectURL(recording.url));
+      savedRecordings = [];
+      boat.style.transform = "translateX(0)";
+      showScreen(gameScreen);
+      updateGameText();
+      resetRecording();
+      showStartButton();
+    }
+
+    function updateGameText() {
+      const total = selectedRiver.sentences.length;
+      riverName.textContent = selectedRiver.name;
+      progressText.textContent = `${Math.min(currentSentenceIndex + 1, total)}/${total}`;
+      scoreText.textContent = score;
+      sentenceText.textContent = selectedRiver.sentences[currentSentenceIndex];
+    }
+
+    function stopMicrophoneTracks() {
+      if (microphoneStream) {
+        microphoneStream.getTracks().forEach((track) => track.stop());
+        microphoneStream = null;
+      }
+    }
+
+    function resetRecording() {
+      hasRecording = false;
+      recordedChunks = [];
+      currentRecordingBlob = null;
+      recordingArea.classList.remove("ready");
+      correctButton.disabled = true;
+      retryButton.disabled = true;
+      startRecordButton.disabled = false;
+      stopRecordButton.disabled = true;
+      recordingStatus.textContent = "Tap Start Recording and read the sentence.";
+
+      if (recordingUrl) {
+        URL.revokeObjectURL(recordingUrl);
+        recordingUrl = "";
+      }
+
+      playbackAudio.removeAttribute("src");
+      playbackAudio.load();
+      playbackAudio.classList.add("hidden");
+      currentDownloadLink.removeAttribute("href");
+      currentDownloadLink.removeAttribute("download");
+      currentDownloadLink.classList.add("hidden");
+    }
+
+    function getRecorderOptions() {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported("audio/webm")) {
+        return { mimeType: "audio/webm" };
+      }
+
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported("audio/mp4")) {
+        return { mimeType: "audio/mp4" };
+      }
+
+      return {};
+    }
+
+    async function startRecording() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
+        recordingStatus.textContent = "Recording is not available in this browser. Please open this game in Safari or Chrome with microphone permission.";
+        startRecordButton.disabled = true;
+        stopRecordButton.disabled = true;
+        return;
+      }
+
+      try {
+        resetRecording();
+        microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(microphoneStream, getRecorderOptions());
+
+        mediaRecorder.addEventListener("dataavailable", (event) => {
+          if (event.data && event.data.size > 0) {
+            recordedChunks.push(event.data);
+          }
+        });
+
+        mediaRecorder.addEventListener("stop", () => {
+          stopMicrophoneTracks();
+
+          if (!recordedChunks.length) {
+            recordingStatus.textContent = "No sound was recorded. Please try again.";
+            startRecordButton.disabled = false;
+            stopRecordButton.disabled = true;
+            return;
+          }
+
+          const recordingBlob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+          currentRecordingBlob = recordingBlob;
+          recordingUrl = URL.createObjectURL(recordingBlob);
+          playbackAudio.src = recordingUrl;
+          playbackAudio.classList.remove("hidden");
+          currentDownloadLink.href = recordingUrl;
+          currentDownloadLink.download = getCurrentRecordingFileName();
+          currentDownloadLink.classList.remove("hidden");
+          recordingArea.classList.add("ready");
+          hasRecording = true;
+          correctButton.disabled = false;
+          retryButton.disabled = false;
+          startRecordButton.disabled = false;
+          stopRecordButton.disabled = true;
+          recordingStatus.textContent = "Listen to your recording. Download it, submit it, or record again.";
+        });
+
+        mediaRecorder.start(250);
+        startRecordButton.disabled = true;
+        stopRecordButton.disabled = false;
+        correctButton.disabled = true;
+        retryButton.disabled = true;
+        recordingStatus.textContent = "Recording now. Read the sentence, then tap Stop Recording.";
+      } catch (error) {
+        stopMicrophoneTracks();
+        startRecordButton.disabled = false;
+        stopRecordButton.disabled = true;
+        recordingStatus.textContent = "Microphone permission is needed before students can continue.";
+      }
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        stopRecordButton.disabled = true;
+        recordingStatus.textContent = "Saving recording...";
+        try {
+          mediaRecorder.requestData();
+        } catch (error) {
+          // Some browsers do not need or allow requestData before stopping.
+        }
+        mediaRecorder.stop();
+
+        window.setTimeout(() => {
+          if (!hasRecording && mediaRecorder && mediaRecorder.state !== "recording") {
+            stopMicrophoneTracks();
+            recordingStatus.textContent = "Still saving. If this message stays, tap Start Recording and try again.";
+            startRecordButton.disabled = false;
+          }
+        }, 2000);
+      }
+    }
+
+    function showStartButton() {
+      startControls.classList.remove("hidden");
+      readingControls.classList.add("hidden");
+      recordingArea.classList.add("hidden");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+      }
+      stopMicrophoneTracks();
+    }
+
+    function showReadingButtons() {
+      resetRecording();
+      startControls.classList.add("hidden");
+      recordingArea.classList.remove("hidden");
+      readingControls.classList.remove("hidden");
+    }
+
+    function moveBoat() {
+      const totalSteps = selectedRiver.sentences.length;
+      const completedSteps = score;
+      const maxTravel = window.innerWidth - boat.offsetWidth - window.innerWidth * 0.11;
+      const travel = Math.max(0, maxTravel * (completedSteps / totalSteps));
+      boat.style.transform = `translateX(${travel}px)`;
+    }
+
+    function getAudioExtension(blob) {
+      if (blob.type.includes("mp4")) {
+        return "m4a";
+      }
+
+      if (blob.type.includes("ogg")) {
+        return "ogg";
+      }
+
+      return "webm";
+    }
+
+    function getSafeFileName(text) {
+      return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+    }
+
+    function getCurrentRecordingFileName() {
+      const sentenceNumber = currentSentenceIndex + 1;
+      const extension = getAudioExtension(currentRecordingBlob);
+      const studentFilePrefix = `${getSafeFileName(studentClass)}-${getSafeFileName(studentName)}`;
+      return `${studentFilePrefix}-${getSafeFileName(selectedRiver.name)}-sentence-${sentenceNumber}.${extension}`;
+    }
+
+    function saveCurrentRecording() {
+      if (!currentRecordingBlob || !recordingUrl) {
+        return;
+      }
+
+      const sentenceNumber = currentSentenceIndex + 1;
+      savedRecordings.push({
+        url: recordingUrl,
+        fileName: getCurrentRecordingFileName(),
+        label: `${studentClass} ${studentName} - ${selectedRiver.name} - sentence ${sentenceNumber}`,
+        sentence: selectedRiver.sentences[currentSentenceIndex]
+      });
+
+      recordingUrl = "";
+      currentRecordingBlob = null;
+    }
+
+    function renderRecordingsList() {
+      recordingsList.innerHTML = "";
+
+      savedRecordings.forEach((recording) => {
+        const link = document.createElement("a");
+        link.className = "recording-download";
+        link.href = recording.url;
+        link.download = recording.fileName;
+        link.textContent = `Download ${recording.label}`;
+        recordingsList.appendChild(link);
+      });
+    }
+
+    function handleCorrect() {
+      if (isMoving || !hasRecording) {
+        return;
+      }
+
+      saveCurrentRecording();
+      isMoving = true;
+      score += 1;
+      scoreText.textContent = score;
+      moveBoat();
+
+      window.setTimeout(() => {
+        currentSentenceIndex += 1;
+        isMoving = false;
+
+        if (currentSentenceIndex >= selectedRiver.sentences.length) {
+          finishGame();
+          return;
+        }
+
+        updateGameText();
+        showStartButton();
+      }, 950);
+    }
+
+    function finishGame() {
+      stopMicrophoneTracks();
+      finalScore.textContent = `${studentClass} ${studentName} - Final score: ${score}/${selectedRiver.sentences.length}`;
+      renderRecordingsList();
+      showScreen(endScreen);
+    }
+
+    function handleRetry() {
+      resetRecording();
+      showStartButton();
+    }
+
+    startReadingButton.addEventListener("click", showReadingButtons);
+    startRecordButton.addEventListener("click", startRecording);
+    stopRecordButton.addEventListener("click", stopRecording);
+    correctButton.addEventListener("click", handleCorrect);
+    retryButton.addEventListener("click", handleRetry);
+    playAgainButton.addEventListener("click", () => startGame(selectedRiver));
+    backButton.addEventListener("click", () => showScreen(selectionScreen));
+
+    window.addEventListener("resize", () => {
+      if (gameScreen.classList.contains("active") && selectedRiver) {
+        moveBoat();
+      }
+    });
+
+    // Stop rapid double taps from zooming or triggering repeated answers on older iPads.
+    let lastTouchEnd = 0;
+    document.addEventListener("touchend", (event) => {
+      const now = Date.now();
+      if (now - lastTouchEnd <= 300) {
+        event.preventDefault();
+      }
+      lastTouchEnd = now;
+    }, { passive: false });
+
+    buildRiverButtons();
+  </script>
+</body>
+</html>
